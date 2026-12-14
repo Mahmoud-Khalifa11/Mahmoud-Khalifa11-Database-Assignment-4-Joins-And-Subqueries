@@ -326,3 +326,82 @@ WHERE c.IsActive = 1
       )
 ORDER BY c.CreditHours DESC, c.Title ASC, c.Code ASC;
 GO
+
+-- Task 18
+SELECT
+    UPPER(d.Name)                     AS Department,
+    c.Code                            AS Code,
+    c.Title                           AS Course,
+    CAST(c.Price AS DECIMAL(10, 2))   AS Price
+FROM academic.Courses AS c
+INNER JOIN academic.Departments AS d
+    ON d.Id = c.DepartmentId
+WHERE c.IsActive = 1
+  AND c.Price IS NOT NULL
+  AND NOT EXISTS (
+        SELECT 1
+        FROM academic.Courses AS o
+        WHERE o.DepartmentId = c.DepartmentId
+          AND o.IsActive = 1
+          AND o.Price > c.Price
+      )
+ORDER BY d.Name ASC, c.Title ASC, c.Code ASC;
+GO
+
+
+-- Task 19
+SELECT
+    d.Name                                         AS Department,
+    COUNT(*)                                       AS GradedCourses,
+    CAST(AVG(ca.CourseAverage) AS DECIMAL(6, 2))   AS DepartmentAverage
+FROM (
+        SELECT
+            s.CourseId,
+            AVG(e.FinalScore) AS CourseAverage
+        FROM delivery.Enrollments AS e
+        INNER JOIN delivery.Sections AS s
+            ON s.Id = e.SectionId
+        WHERE e.FinalScore IS NOT NULL
+        GROUP BY s.CourseId
+     ) AS ca
+INNER JOIN academic.Courses AS c
+    ON c.Id = ca.CourseId
+INNER JOIN academic.Departments AS d
+    ON d.Id = c.DepartmentId
+GROUP BY d.Id, d.Name
+ORDER BY DepartmentAverage DESC, d.Name ASC, d.Id ASC;
+GO
+
+-- Task 20
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+GO
+
+-- Developer A
+SELECT DISTINCT
+    s.Id,
+    s.StudentNumber
+FROM [identity].StudentProfiles AS s
+INNER JOIN delivery.Enrollments AS e
+    ON e.StudentId = s.Id
+ORDER BY s.StudentNumber, s.Id;
+GO
+
+-- Developer B
+SELECT
+    s.Id,
+    s.StudentNumber
+FROM [identity].StudentProfiles AS s
+WHERE EXISTS
+(
+    SELECT 1
+    FROM delivery.Enrollments AS e
+    WHERE e.StudentId = s.Id
+)
+ORDER BY s.StudentNumber, s.Id;
+GO
+
+SET STATISTICS IO OFF;
+SET STATISTICS TIME OFF;
+GO
+
